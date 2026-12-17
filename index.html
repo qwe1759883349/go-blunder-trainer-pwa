@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#2f7d4f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="围棋恶手训练" />
+  <title>围棋恶手训练</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">碁</div>
+      <div>
+        <h1>围棋恶手训练</h1>
+        <p class="sub">野狐棋谱 · 智子云复盘 · 间隔复习</p>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-view="train">今日训练</button>
+      <button class="tab" data-view="library">题库</button>
+      <button class="tab" data-view="games">棋谱</button>
+      <button class="tab" data-view="settings">设置</button>
+    </nav>
+    <div class="engine-pill" id="engine-pill">引擎空闲</div>
+  </header>
+
+  <main>
+    <section id="view-train" class="view active">
+      <div class="train-layout">
+        <div class="board-card">
+          <div class="board-head">
+            <div id="puzzle-title" class="puzzle-title">今日训练</div>
+            <div class="plan-right">
+              <div id="plan-stats" class="plan-stats"></div>
+              <label class="check" title="在棋盘上显示 AI 候选点字母（A/B/C/D）"><input type="checkbox" id="chk-letter-hint" checked /> 字母提示</label>
+              <button id="plan-refresh" class="btn ghost small" title="重新读取今日计划">刷新计划</button>
+            </div>
+          </div>
+          <div class="board-wrap">
+            <canvas id="board"></canvas>
+          </div>
+          <div class="board-foot">
+            <span id="board-note">加载中…</span>
+            <span id="session-progress"></span>
+          </div>
+        </div>
+        <aside class="panel-card">
+          <div id="puzzle-card" class="puzzle-card"></div>
+          <div id="feedback" class="feedback"></div>
+          <div class="controls">
+            <button id="btn-answer" class="btn">不会，看答案</button>
+            <button id="btn-pv" class="btn ghost" disabled>演示变化</button>
+            <button id="btn-try" class="btn ghost" disabled>试下</button>
+            <button id="btn-undo" class="btn ghost" style="display:none">悔棋</button>
+            <button id="btn-trial-reset" class="btn ghost" style="display:none">重来</button>
+            <button id="btn-next" class="btn primary" disabled>下一题</button>
+          </div>
+          <div class="tips">点击棋盘交叉点落子。答错或不会时，会显示 AI 首选、亏损和参考变化；可点“演示变化”查看 AI 后续着法，或点“试下”回到题面自己摆一摆（可悔棋、重来，不影响作答记录）。</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="view-library" class="view">
+      <div class="card">
+        <div class="card-head">
+          <h2>题目库</h2>
+          <button id="lib-refresh" class="btn ghost small">刷新</button>
+        </div>
+        <div class="filters">
+          <select id="lib-severity">
+            <option value="">全部级别</option>
+            <option value="blunder">恶手</option>
+            <option value="mistake">失误</option>
+            <option value="inaccuracy">小错</option>
+          </select>
+          <select id="lib-phase">
+            <option value="">全部阶段</option>
+            <option value="布局">布局</option>
+            <option value="中盘">中盘</option>
+            <option value="官子">官子</option>
+          </select>
+          <select id="lib-status">
+            <option value="">全部状态</option>
+            <option value="new">未做过</option>
+            <option value="learning">复习中</option>
+            <option value="mastered">已掌握</option>
+          </select>
+          <span id="lib-total" class="muted"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="lib-table">
+            <thead>
+              <tr>
+                <th>编号</th>
+                <th>手数</th>
+                <th>级别</th>
+                <th>难度</th>
+                <th>亏损</th>
+                <th>标签</th>
+                <th>来源</th>
+                <th>复习状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <button id="lib-more" class="btn ghost" style="display:none">加载更多</button>
+      </div>
+    </section>
+
+    <section id="view-games" class="view">
+      <div class="card">
+        <div class="card-head"><h2>导入野狐棋谱</h2></div>
+        <div class="row">
+          <input id="fox-query" placeholder="野狐昵称或 UID" style="min-width:220px" />
+          <input id="fox-limit" type="number" value="50" min="1" max="100" style="width:90px" title="最多导入最近多少局（野狐公开接口只提供最近约 100 盘）" />
+          <label class="check"><input type="checkbox" id="fox-auto" checked /> 导入后自动分析</label>
+          <button id="fox-import" class="btn primary">查询并导入</button>
+        </div>
+        <div id="fox-info" class="muted"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>上传 SGF</h2></div>
+        <div class="row">
+          <input type="file" id="sgf-file" accept=".sgf,text/plain" multiple />
+          <span class="muted">可一次选多个 .sgf，也支持多局合一的 SGF 集合；LZ 已复盘棋谱（含 LZ/LZOP 分析）会自动识别并出题</span>
+        </div>
+        <details>
+          <summary>粘贴 SGF 文本</summary>
+          <textarea id="sgf-text" rows="5" placeholder="(;GM[1]FF[4]SZ[19]..."></textarea>
+          <button id="sgf-paste-btn" class="btn">导入粘贴内容</button>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>棋谱列表</h2>
+          <div class="row">
+            <button id="analyze-all" class="btn">分析全部待分析</button>
+            <button id="games-refresh" class="btn ghost small">刷新</button>
+          </div>
+        </div>
+        <div id="analysis-box" class="analysis-box hidden">
+          <div class="analysis-head">
+            <div id="analysis-text"></div>
+            <button id="analysis-toggle" class="btn small" type="button">停止分析</button>
+          </div>
+          <div class="bar"><div id="analysis-bar" class="bar-fill"></div></div>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="games-table">
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>对局</th>
+                <th>结果</th>
+                <th>手数</th>
+                <th>我执</th>
+                <th>状态</th>
+                <th>题目</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-settings" class="view">
+      <div class="card">
+        <div class="card-head"><h2>引擎模式</h2></div>
+        <div class="form-grid">
+          <label>分析引擎
+            <select id="set-engine-mode">
+              <option value="zhizi">智子云（远程 GPU，按连接时长计费）</option>
+            </select>
+          </label>
+          <div class="muted small" style="align-self:end;padding-bottom:8px">
+            网页版只使用智子云云端分析（不运行本地 KataGo）；所有数据保存在当前浏览器本地。
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>智子云</h2></div>
+        <div class="form-grid">
+          <label>账号（手机号/邮箱）<input id="set-zhizi-account" autocomplete="username" /></label>
+          <label>密码<input id="set-zhizi-password" type="password" autocomplete="current-password" /></label>
+          <label>权重
+            <select id="set-zhizi-weight">
+              <option value="11b768t">11b768t（默认）</option>
+              <option value="28bnbt">28bnbt</option>
+              <option value="__custom__">手动填写…</option>
+            </select>
+          </label>
+          <label id="set-zhizi-weight-custom-wrap" style="display:none">自定义权重<input id="set-zhizi-weight-custom" placeholder="如 10b384t" /></label>
+          <label>云端每手 visits<input id="set-zhizi-visits" type="number" min="10" max="100000" step="10" /></label>
+          <label>每日费用上限（元）<input id="set-zhizi-cap" type="number" min="0" max="1000" step="0.5" /></label>
+        </div>
+        <div class="row">
+          <button id="zhizi-login" class="btn primary" type="button">登录并保存凭据</button>
+          <button id="zhizi-test" class="btn" type="button">测试云端连接</button>
+          <button id="zhizi-logout" class="btn danger" type="button">退出并清除凭据</button>
+          <span id="zhizi-test-result" class="muted"></span>
+        </div>
+        <div id="zhizi-auth-status" class="muted"></div>
+        <div id="zhizi-usage" class="muted small" style="margin-top:6px"></div>
+        <div class="muted small" style="margin-top:6px">
+          账号密码请点“登录并保存凭据”单独保存。档位固定 3x（RTX 3090，约 2.4 元/小时，按秒计费）。有待分析棋局才建立会话，队列空即断开；费用按连接秒数本地估算，达到每日上限自动停止并断开，剩余棋局保持待分析。云端出错时暂停并提示，不自动回退本地；token 过期会用已保存的账号密码自动重登一次。账号、密码、token 用 Windows DPAPI 加密保存在本机。
+        </div>
+      </div>
+
+      <div class="card" id="katago-card">
+        <div class="card-head"><h2>KataGo 引擎</h2></div>
+        <div class="row">
+          <input id="set-katago-scan-path" placeholder="KataGo 安装目录或 katago.exe 路径，例如 E:\AI\katago" style="flex:1;min-width:260px" />
+          <button id="katago-scan" class="btn" type="button">扫描并填入</button>
+        </div>
+        <div id="katago-scan-result" class="muted small" style="margin-bottom:10px">填写 KataGo 安装目录后点“扫描并填入”，会自动填入下面的 exe、模型和 analysis 配置文件路径；扫描后仍需点“保存设置”。</div>
+        <div class="form-grid">
+          <label>katago.exe 路径<input id="set-katago-exe" /></label>
+          <label>模型文件路径<input id="set-katago-model" /></label>
+          <label>analysis 配置文件<input id="set-katago-config" /></label>
+          <label>每手分析访问次数（visits）<input id="set-visits" type="number" min="10" max="10000" /></label>
+          <label>搜索线程数（searchThreads）<input id="set-threads" type="number" min="1" max="64" /></label>
+          <label>单局分析超时（秒）<input id="set-timeout" type="number" min="60" /></label>
+        </div>
+        <div class="row">
+          <button id="test-engine" class="btn">测试引擎</button>
+          <span id="engine-test-result" class="muted"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>恶手判定与题目生成</h2></div>
+        <div class="form-grid">
+          <label>恶手阈值：胜率损失（%）<input id="set-min-wr" type="number" step="0.5" min="0" max="100" /></label>
+          <label>恶手阈值：目数损失<input id="set-min-score" type="number" step="0.5" min="0" /></label>
+          <label>每局最多生成题目数<input id="set-max-per-game" type="number" min="1" max="100" /></label>
+          <label>等效答案容差：胜率损失（%）<input id="set-accept-wr" type="number" step="0.5" min="0" max="100" /></label>
+          <label>等效答案容差：目数损失<input id="set-accept-score" type="number" step="0.5" min="0" /></label>
+          <label class="check inline"><input id="set-skip-hopeless" type="checkbox" /> 跳过胜率已低于 5% 的局面</label>
+        </div>
+        <div class="muted small">出题对齐 LZ 鹰眼「差异手」：按整盘胜率波动（行棋方视角，落子前后局面评估之差）从大到小排序，取每局前 N 手。两个阈值默认 0（不按阈值过滤）；调高后可只保留达到阈值的更大失误。修改后对已分析棋谱可点“生成题目”重新生成。</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>训练计划</h2></div>
+        <div class="form-grid">
+          <label>每日新题上限<input id="set-new-per-day" type="number" min="0" max="200" /></label>
+          <label>每日复习上限<input id="set-review-limit" type="number" min="0" max="1000" /></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>数据备份</h2></div>
+        <div class="row">
+          <button id="export-backup" class="btn" type="button">导出备份</button>
+          <label class="btn" style="cursor:pointer">导入备份<input id="import-backup" type="file" accept=".json,application/json" style="display:none" /></label>
+          <span id="backup-result" class="muted small">数据保存在当前浏览器本地；清除浏览器数据或换设备前请先导出备份。备份包含题库、复习记录和设置，不含智子云密码。</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>野狐账号</h2></div>
+        <div class="form-grid">
+          <label>我的野狐昵称（用于自动识别执黑/执白）<input id="set-fox-nick" /></label>
+          <label>我的野狐 UID（可选）<input id="set-fox-uid" /></label>
+          <label>历史/其他野狐昵称（逗号分隔，可选）<input id="set-fox-aliases" /></label>
+          <label>野狐昵称查询代理地址（可选，浏览器查询昵称需要；只填 UID 时不需要）<input id="set-fox-proxy" placeholder="例如 https://xxx.workers.dev/fox-user" /></label>
+        </div>
+      </div>
+
+      <div class="row">
+        <button id="save-settings" class="btn primary">保存设置</button>
+        <span id="data-location-hint" class="muted small">配置保存在项目根目录 config.json，数据保存在 data/ 目录。</span>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="./vendor/sql-wasm.js"></script>
+  <script type="module" src="./js/bootstrap.js"></script>
+</body>
+</html>

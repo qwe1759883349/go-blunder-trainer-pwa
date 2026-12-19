@@ -1,0 +1,9 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/fox-proxy"
+  to = "/.netlify/functions/fox-proxy"
+  status = 200
+  force = true

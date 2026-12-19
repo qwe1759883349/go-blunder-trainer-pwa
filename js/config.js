@@ -1,6 +1,7 @@
 // 浏览器版配置：保存在 localStorage（仅非敏感设置；智子云凭据另行加密保存）
 
 const CONFIG_KEY = 'gbt-config-v1';
+export const DEFAULT_FOX_PROXY_URL = 'https://go-blunder-trainer-pwa.netlify.app/api/fox-proxy';
 
 export const DEFAULT_CONFIG = {
   engine: { mode: 'zhizi' },
@@ -29,7 +30,7 @@ export const DEFAULT_CONFIG = {
     skipHopeless: true
   },
   training: { newPerDay: 10, reviewLimit: 60 },
-  fox: { nickname: '', uid: '', aliases: [], proxyUrl: '' }
+  fox: { nickname: '', uid: '', aliases: [], proxyUrl: DEFAULT_FOX_PROXY_URL }
 };
 
 function deepMerge(base, patch) {
@@ -72,7 +73,7 @@ function normalize(cfg) {
   merged.fox = merged.fox || {};
   merged.fox.nickname = String(merged.fox.nickname || '');
   merged.fox.uid = String(merged.fox.uid || '');
-  merged.fox.proxyUrl = String(merged.fox.proxyUrl || '').trim();
+  merged.fox.proxyUrl = String(merged.fox.proxyUrl || DEFAULT_FOX_PROXY_URL).trim();
   merged.fox.aliases = Array.isArray(merged.fox.aliases)
     ? [...new Set(merged.fox.aliases.map((s) => String(s || '').trim()).filter(Boolean))]
     : [];

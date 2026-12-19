@@ -8,7 +8,7 @@ const originalFetch = window.fetch.bind(window);
 window.fetch = async (input, init = {}) => {
   const req = input instanceof Request ? input : new Request(input, init);
   const url = new URL(req.url, location.href);
-  if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) {
+  if (url.origin !== location.origin || !url.pathname.startsWith('/api/') || url.pathname === '/api/fox-proxy') {
     return originalFetch(input, init);
   }
   try {

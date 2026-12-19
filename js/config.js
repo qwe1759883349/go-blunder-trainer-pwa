@@ -1,7 +1,7 @@
 // 浏览器版配置：保存在 localStorage（仅非敏感设置；智子云凭据另行加密保存）
 
 const CONFIG_KEY = 'gbt-config-v1';
-export const DEFAULT_FOX_PROXY_URL = 'https://go-blunder-trainer-pwa.netlify.app/api/fox-proxy';
+export const DEFAULT_FOX_PROXY_URL = 'https://go-blunder-trainer-pwa.netlify.app/.netlify/functions/fox-proxy';
 
 export const DEFAULT_CONFIG = {
   engine: { mode: 'zhizi' },
